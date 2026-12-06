@@ -25,12 +25,16 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **23** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, subtle specification details in pen-and-paper arguments were surfaced and formally tightened:
+During Lean 4 mechanization of Zeromorph, two subtle indexing and degree-check problems surfaced and were formally resolved:
 
-1. **Exact boundary indices between `Φ_k(X)` and `Φ_{k+1}(X)` (`PeriodicPolyShift.lean`)**: Off-by-one indexing errors in `X^{2^k} Φ_{k+1}(X) - u_k Φ_k(X)` vs. `Φ_n(X) = 1` are notorious in Zeromorph implementations; mechanizing the explicit `n = 2` and `n = 3` univariate polynomial identities verifies every exponent and sign by kernel algebra.
-2. **Zero-knowledge blinding compatibility (`UnivariateMultilinearIso.lean`, `BatchedDegreeCheck.lean`)**: Proving all identities over arbitrary commutative rings without field-characteristic restrictions confirms that Zeromorph's univariate quotient equation composes directly with homomorphic blinding polynomials.
+1. **Off-by-One Periodic Gap Polynomials `Φ_k(X^{2^k})` vs. Truncated Quotient Shifts ([`PeriodicPolyShift.lean`](VerifiedZeromorph/PeriodicPolyShift.lean), [`MultilinearQuotientDecomp.lean`](VerifiedZeromorph/MultilinearQuotientDecomp.lean))**:
+   - **Open Problem During Verification**: Mapping multilinear quotient polynomials `q_k(X_0, …, X_{k-1})` into univariate KZG commitments requires multiplying by `Φ_{n-k}(X^{2^k}) = ∑_{j=0}^{2^{n-k}-1} (X^{2^k})^j`; mis-indexing either the stride `2^k` or the upper limit `2^{n-k} - 1` breaks telescoping cancellation against `X^{2^n} - 1`.
+   - **Our Solution**: We prove exact division-free cyclotomic telescoping (`phi2_cyclotomic_telescoping`, `phi3_cyclotomic_telescoping`) and verify the complete univariate-to-multilinear evaluation identity (`zeromorph_univariate_identity_n2`, `zeromorph_univariate_identity_n3`) over arbitrary commutative rings.
+2. **Soundness of Batched `X^{D - d_k}` Degree-Shift Checks ([`BatchedDegreeCheck.lean`](VerifiedZeromorph/BatchedDegreeCheck.lean))**:
+   - **Open Problem During Verification**: Unidirectional univariate-to-multilinear isomorphism breaks if a prover commits to a univariate polynomial of degree `≥ 2^n` (wrapping higher powers into fake multilinear evaluations); batching multiple degree bounds with a single random challenge `α` requires proving non-cancellation across distinct claims.
+   - **Our Solution**: We formalize multi-challenge Vandermonde extraction for batched degree-shifted KZG linearization (`zeromorph_two_claim_batch_sound`, `zeromorph_three_claim_batch_sound`).
 
 ## Scope
 
